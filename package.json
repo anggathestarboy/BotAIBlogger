@@ -1,7 +1,7 @@
 {
   "name": "telegram-blogger-ai-bot",
   "version": "1.0.0",
-  "description": "Telegram bot untuk generate dan publish artikel Blogger menggunakan Gemini AI",
+  "description": "Telegram bot untuk generate dan publish artikel Blogger menggunakan Groq AI",
   "type": "module",
   "private": true,
   "engines": {
@@ -14,7 +14,6 @@
     "check": "node --check api/webhook.js"
   },
   "dependencies": {
-    "@google/generative-ai": "^0.24.1",
     "dotenv": "^16.4.7",
     "telegraf": "^4.16.3"
   }

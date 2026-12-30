@@ -1,7 +1,7 @@
 import { Telegraf } from 'telegraf';
 import { message } from 'telegraf/filters';
 import { getEnv, getAllowedUserId } from '../config/env.js';
-import { generateArticle } from '../services/gemini.js';
+import { generateArticle } from '../services/groq.js';
 import { publishArticleToBlogger, getBlogInfo } from '../services/blogger.js';
 import { logger } from '../utils/logger.js';
 
@@ -32,8 +32,10 @@ function formatError(err) {
   const map = {
     ENV_MISSING: 'Konfigurasi server belum lengkap. Periksa environment variable di Vercel.',
     ENV_INVALID: 'Konfigurasi TELEGRAM_ALLOWED_USER_ID tidak valid.',
-    GEMINI_REQUEST_ERROR: 'Gagal menghubungi layanan Gemini.',
-    GEMINI_PARSE_ERROR: 'Respons Gemini tidak bisa diproses.',
+    GROQ_REQUEST_ERROR: 'Gagal menghubungi layanan Groq.',
+    GROQ_PARSE_ERROR: 'Respons Groq tidak bisa diproses.',
+    GEMINI_REQUEST_ERROR: 'Gagal menghubungi layanan AI.',
+    GEMINI_PARSE_ERROR: 'Respons AI tidak bisa diproses.',
     GOOGLE_OAUTH_ERROR: 'Autentikasi Google gagal. Periksa konfigurasi OAuth/Refresh Token.',
     BLOGGER_API_ERROR: 'Gagal berkomunikasi dengan Blogger API.',
   };
@@ -41,6 +43,7 @@ function formatError(err) {
   const raw = String(err?.message || 'Terjadi kesalahan yang tidak diketahui.');
   // Redact obvious secret-like patterns
   const safe = raw
+    .replace(/gsk_[A-Za-z0-9]{10,}/g, '[REDACTED_API_KEY]')
     .replace(/AIza[0-9A-Za-z\-_]{10,}/g, '[REDACTED_API_KEY]')
     .replace(/ya29\.[0-9A-Za-z\-_]+/g, '[REDACTED_TOKEN]')
     .replace(/1\/\/[0-9A-Za-z\-_]+/g, '[REDACTED_TOKEN]')
@@ -107,7 +110,7 @@ async function handleGenerate(ctx, promptText, env) {
   };
 
   try {
-    await updateStatus('2/5 Prompt diterima. Sedang membuat artikel dengan Gemini...');
+    await updateStatus('2/5 Prompt diterima. Sedang membuat artikel dengan Groq AI...');
     const article = await generateArticle(prompt, env);
 
     const wordCount = article.wordCount ? ` (${article.wordCount} kata)` : '';
@@ -231,7 +234,7 @@ export function createBot(env = getEnv()) {
     const name = ctx.from?.first_name || 'teman';
     await ctx.reply(
       `Halo, ${name}!\n\n` +
-        `Saya bot untuk membuat dan menerbitkan artikel Blogger secara otomatis dengan bantuan Gemini AI.\n\n` +
+        `Saya bot untuk membuat dan menerbitkan artikel Blogger secara otomatis dengan bantuan Groq AI.\n\n` +
         `Cara pakai cepat:\n` +
         `- Kirim prompt langsung, contoh: "Buatkan artikel tentang manfaat tidur cukup"\n` +
         `- Atau gunakan /generate <prompt>\n\n` +

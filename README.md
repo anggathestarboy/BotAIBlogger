@@ -1,13 +1,13 @@
 # Telegram Blogger AI Bot
 
-Bot Telegram berbasis Node.js untuk **membuat artikel dengan Gemini AI** lalu **langsung menerbitkan ke Blogger** melalui webhook Vercel.
+Bot Telegram berbasis Node.js untuk **membuat artikel dengan Groq AI** lalu **langsung menerbitkan ke Blogger** melalui webhook Vercel.
 
 Cukup kirim prompt ke Telegram, bot akan menghasilkan artikel (judul, deskripsi SEO, konten HTML, label), mempublikasikannya ke Blogger, lalu mengirim balik URL artikel.
 
 ## Fitur Utama
 
 - Menerima prompt artikel dari Telegram (pesan biasa atau `/generate`).
-- Generate artikel otomatis dengan Google Gemini API (output JSON terstruktur).
+- Generate artikel otomatis dengan Groq API (output JSON terstruktur).
 - Sanitasi HTML sebelum dipublikasikan (blokir script/iframe/form/event handler).
 - Publikasi otomatis ke Blogger API v3 (langsung terbit, bukan draft).
 - Autentikasi Google OAuth 2.0 dengan Refresh Token (akses token diperbarui otomatis).
@@ -19,7 +19,7 @@ Cukup kirim prompt ke Telegram, bot akan menghasilkan artikel (judul, deskripsi 
 
 - Node.js (ES Modules)
 - Telegraf.js (Telegram Bot)
-- Google Gemini API (`@google/generative-ai`)
+- Groq API (`@google/generative-ai`)
 - Blogger API v3 (REST)
 - Google OAuth 2.0 (refresh token)
 - Vercel Functions (serverless webhook)
@@ -36,7 +36,7 @@ Cukup kirim prompt ke Telegram, bot akan menghasilkan artikel (judul, deskripsi 
 │   ├── services/
 │   │   ├── auth.js             # Refresh access token Google OAuth
 │   │   ├── blogger.js          # Publish artikel & cek info blog
-│   │   └── gemini.js           # Generate artikel via Gemini
+│   │   └── gemini.js           # Generate artikel via Groq
 │   ├── telegram/
 │   │   └── bot.js              # Handler command & pesan Telegram
 │   └── utils/
@@ -59,7 +59,7 @@ Cukup kirim prompt ke Telegram, bot akan menghasilkan artikel (judul, deskripsi 
 - Node.js 18+ (disarankan Node.js 20)
 - Akun Telegram
 - Akun Google (pemilik blog Blogger)
-- Google Gemini API Key
+- Groq API Key
 - Project di Google Cloud (untuk OAuth + Blogger API)
 - Akun Vercel (untuk deployment)
 
@@ -109,20 +109,20 @@ my-super-secret-webhook-token-123
 
 String ini akan dikirim saat `setWebhook` dan diverifikasi oleh server pada header `x-telegram-bot-api-secret-token`.
 
-### C. Gemini API Key
+### C. Groq API Key
 
-1. Buka Google AI Studio: https://aistudio.google.com/apikey
+1. Buka Google AI Studio: https://console.groq.com/keys
 2. Login dengan akun Google.
-3. Buat API key baru.
-4. Simpan ke `GEMINI_API_KEY`.
+3. Buat API key baru di Groq.
+4. Simpan ke `GROQ_API_KEY`.
 
 Untuk model, default project ini memakai:
 
 ```text
-GEMINI_MODEL=gemini-2.0-flash
+GROQ_MODEL=openai/gpt-oss-120b
 ```
 
-Anda bisa menggantinya dengan model Gemini lain yang tersedia di akun Anda.
+Anda bisa menggantinya dengan model Groq lain yang tersedia di akun Anda.
 
 ### D. Mengaktifkan Blogger API di Google Cloud
 
@@ -187,8 +187,8 @@ TELEGRAM_BOT_TOKEN=
 TELEGRAM_WEBHOOK_SECRET=
 TELEGRAM_ALLOWED_USER_ID=
 
-GEMINI_API_KEY=
-GEMINI_MODEL=gemini-2.0-flash
+GROQ_API_KEY=
+GROQ_MODEL=openai/gpt-oss-120b
 
 GOOGLE_CLIENT_ID=
 GOOGLE_CLIENT_SECRET=
@@ -204,8 +204,8 @@ WEBHOOK_URL=
 - `TELEGRAM_BOT_TOKEN`: token dari BotFather.
 - `TELEGRAM_WEBHOOK_SECRET`: secret untuk verifikasi request webhook Telegram.
 - `TELEGRAM_ALLOWED_USER_ID`: User ID Telegram yang boleh memakai bot.
-- `GEMINI_API_KEY`: API key Gemini.
-- `GEMINI_MODEL`: model Gemini (default `gemini-2.0-flash`).
+- `GROQ_API_KEY`: API key Groq.
+- `GROQ_MODEL`: model Groq (default `openai/gpt-oss-120b`).
 - `GOOGLE_CLIENT_ID`: OAuth Client ID Google.
 - `GOOGLE_CLIENT_SECRET`: OAuth Client Secret Google.
 - `GOOGLE_REFRESH_TOKEN`: refresh token akun Google pemilik Blogger.
@@ -325,7 +325,7 @@ Atau pakai command:
 
 1. Bot menerima prompt
 2. Bot mengirim status "sedang membuat artikel"
-3. Gemini menghasilkan artikel terstruktur (JSON)
+3. Groq menghasilkan artikel terstruktur (JSON)
 4. Sistem memvalidasi dan menyanitasi HTML
 5. Artikel dipublish ke Blogger
 6. Bot mengirim judul + status + URL artikel
@@ -354,9 +354,9 @@ Atau pakai command:
 ### "Konfigurasi server belum lengkap"
 - Ada env yang kosong. Cek semua variabel wajib dari `.env.example`.
 
-### Gemini gagal generate / respons tidak valid
-- Cek `GEMINI_API_KEY` valid.
-- Cek `GEMINI_MODEL` tersedia untuk akun Anda.
+### Groq gagal generate / respons tidak valid
+- Cek `GROQ_API_KEY` valid.
+- Cek `GROQ_MODEL` tersedia untuk akun Anda.
 - Coba prompt yang lebih jelas/spesifik.
 - Coba ulang (kadang respons model gagal sesaat).
 
@@ -378,7 +378,7 @@ Atau pakai command:
 - Untuk hasil paling stabil, gunakan durasi fungsi yang cukup (Vercel Pro) dan hindari prompt yang terlalu berat.
 
 ### Timeout di Vercel
-- Proses Gemini + Blogger bisa memakan waktu >10 detik.
+- Proses Groq + Blogger bisa memakan waktu >10 detik.
 - `vercel.json` sudah set `maxDuration: 60`, tetapi berlaku sesuai paket/limit akun Vercel.
 - Jika memakai Hobby dan sering timeout, pertimbangkan upgrade paket atau sederhanakan prompt/model.
 
