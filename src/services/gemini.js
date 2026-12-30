@@ -9,6 +9,17 @@ const ARTICLE_SCHEMA_HINT = `{
   "labels": ["label-1", "label-2"]
 }`;
 
+const FALLBACK_MODELS = [
+  'gemini-2.5-flash',
+  'gemini-2.0-flash',
+  'gemini-2.0-flash-lite',
+  'gemini-1.5-flash',
+  'gemini-1.5-flash-latest',
+  'gemini-1.5-pro',
+];
+
+let cachedWorkingModel = null;
+
 function buildPrompt(userPrompt) {
   return `Kamu adalah penulis blog profesional berbahasa Indonesia.
 Tugasmu: menulis artikel blog berkualitas berdasarkan permintaan pengguna.
@@ -110,6 +121,97 @@ function validateArticle(raw) {
   };
 }
 
+function isModelNotSupportedError(err) {
+  const msg = String(err?.message || '').toLowerCase();
+  return (
+    msg.includes('not found') ||
+    msg.includes('not supported') ||
+    msg.includes('no longer') ||
+    msg.includes('404') ||
+    (msg.includes('model') && msg.includes('invalid'))
+  );
+}
+
+async function listAvailableModels(apiKey) {
+  const url = `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`;
+  const res = await fetch(url);
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const msg = data?.error?.message || `HTTP ${res.status}`;
+    throw new Error(`Gagal mengambil daftar model Gemini: ${msg}`);
+  }
+  const models = Array.isArray(data?.models) ? data.models : [];
+  return models
+    .filter((m) => Array.isArray(m?.supportedGenerationMethods) && m.supportedGenerationMethods.includes('generateContent'))
+    .map((m) => String(m.name || '').replace(/^models\//, ''))
+    .filter(Boolean);
+}
+
+function pickBestModel(models) {
+  const preferred = [
+    'gemini-2.5-flash',
+    'gemini-2.0-flash',
+    'gemini-2.0-flash-lite',
+    'gemini-1.5-flash-latest',
+    'gemini-1.5-flash',
+    'gemini-1.5-pro',
+  ];
+  for (const p of preferred) {
+    const found = models.find((m) => m === p);
+    if (found) return found;
+  }
+  // any flash model
+  const flash = models.find((m) => m.includes('flash'));
+  if (flash) return flash;
+  // any gemini model
+  const gemini = models.find((m) => m.startsWith('gemini'));
+  return gemini || models[0] || null;
+}
+
+async function resolveModelName(env) {
+  const configured = String(env.geminiModel || '').trim();
+  if (configured) return configured;
+  if (cachedWorkingModel) return cachedWorkingModel;
+
+  // Auto-detect from API
+  try {
+    const models = await listAvailableModels(env.geminiApiKey);
+    const picked = pickBestModel(models);
+    if (picked) {
+      cachedWorkingModel = picked;
+      return picked;
+    }
+  } catch {
+    // fall back to static list
+  }
+
+  return FALLBACK_MODELS[0];
+}
+
+async function generateWithModel({ genAI, modelName, prompt }) {
+  const generationConfig = {
+    temperature: 0.7,
+    topP: 0.95,
+    maxOutputTokens: 8192,
+    responseMimeType: 'application/json',
+  };
+  const model = genAI.getGenerativeModel({ model: modelName, generationConfig });
+  try {
+    return await model.generateContent(buildPrompt(prompt));
+  } catch (err) {
+    const msg = err?.message || '';
+    const shouldRetryWithoutMime = /responseMimeType|mime|json|unsupported/i.test(msg) && !isModelNotSupportedError(err);
+    if (shouldRetryWithoutMime) {
+      const fallbackModel = genAI.getGenerativeModel({
+        model: modelName,
+        generationConfig: { temperature: 0.7, topP: 0.95, maxOutputTokens: 8192 },
+      });
+      return await fallbackModel.generateContent(buildPrompt(prompt));
+    }
+    throw err;
+  }
+}
+
 export async function generateArticle(userPrompt, env = getEnv()) {
   if (!userPrompt || !String(userPrompt).trim()) {
     throw new Error('Prompt artikel tidak boleh kosong.');
@@ -124,38 +226,59 @@ export async function generateArticle(userPrompt, env = getEnv()) {
   }
 
   const genAI = new GoogleGenerativeAI(env.geminiApiKey);
-  const modelName = env.geminiModel || 'gemini-2.0-flash';
-  const generationConfig = {
-    temperature: 0.7,
-    topP: 0.95,
-    maxOutputTokens: 8192,
-    responseMimeType: 'application/json',
-  };
+  const configured = String(env.geminiModel || '').trim();
 
-  const model = genAI.getGenerativeModel({ model: modelName, generationConfig });
+  // Build candidate list (auto mode when GEMINI_MODEL is empty/"auto")
+  let candidates = [];
+  if (configured && configured.toLowerCase() !== 'auto') {
+    candidates.push(configured);
+  } else {
+    const auto = await resolveModelName({ ...env, geminiModel: '' });
+    if (auto) candidates.push(auto);
+  }
 
-  let result;
-  try {
-    result = await model.generateContent(buildPrompt(prompt));
-  } catch (err) {
-    const msg = err?.message || 'Gagal menghubungi Gemini API.';
-    // Retry once without JSON mime type for model/SDK compatibility issues
-    const shouldRetry = /responseMimeType|mime|json|unsupported|invalid/i.test(msg);
-    if (shouldRetry) {
-      try {
-        const fallbackModel = genAI.getGenerativeModel({
-          model: modelName,
-          generationConfig: { temperature: 0.7, topP: 0.95, maxOutputTokens: 8192 },
-        });
-        result = await fallbackModel.generateContent(buildPrompt(prompt));
-      } catch (err2) {
-        const msg2 = err2?.message || msg;
-        const wrapped = new Error(`Gagal membuat artikel dengan Gemini (${modelName}): ${msg2}`);
-        wrapped.code = 'GEMINI_REQUEST_ERROR';
-        wrapped.cause = err2;
-        throw wrapped;
+  // Add fallback models
+  for (const m of FALLBACK_MODELS) {
+    if (!candidates.includes(m)) candidates.push(m);
+  }
+
+  // If configured model fails as unsupported, also try dynamic list from API
+  let dynamicAdded = false;
+  let lastErr = null;
+  let result = null;
+  let usedModel = null;
+
+  for (let i = 0; i < candidates.length; i++) {
+    const modelName = candidates[i];
+    try {
+      result = await generateWithModel({ genAI, modelName, prompt });
+      usedModel = modelName;
+      cachedWorkingModel = modelName;
+      break;
+    } catch (err) {
+      lastErr = err;
+      const notSupported = isModelNotSupportedError(err);
+      if (notSupported) {
+        // On first not-supported error, try to discover available models from API
+        if (!dynamicAdded) {
+          dynamicAdded = true;
+          try {
+            const available = await listAvailableModels(env.geminiApiKey);
+            const preferred = [];
+            for (const p of FALLBACK_MODELS) if (available.includes(p) && !candidates.includes(p)) preferred.push(p);
+            for (const m of available) if (m.includes('flash') && !candidates.includes(m) && !preferred.includes(m)) preferred.push(m);
+            for (const m of available) if (!candidates.includes(m) && !preferred.includes(m)) preferred.push(m);
+            // Insert discovered models after current index
+            candidates.splice(i + 1, 0, ...preferred);
+          } catch {
+            // ignore listModels failure, continue with static fallbacks
+          }
+        }
+        continue; // try next candidate
       }
-    } else {
+
+      // Non-model error (auth/quota/network). Don't keep trying random models.
+      const msg = err?.message || 'Gagal menghubungi Gemini API.';
       const wrapped = new Error(`Gagal membuat artikel dengan Gemini (${modelName}): ${msg}`);
       wrapped.code = 'GEMINI_REQUEST_ERROR';
       wrapped.cause = err;
@@ -163,16 +286,24 @@ export async function generateArticle(userPrompt, env = getEnv()) {
     }
   }
 
+  if (!result) {
+    const msg = lastErr?.message || 'Tidak ada model Gemini yang tersedia.';
+    const wrapped = new Error(`Gagal membuat artikel dengan Gemini. Tidak ada model yang kompatibel. Detail: ${msg}`);
+    wrapped.code = 'GEMINI_REQUEST_ERROR';
+    wrapped.cause = lastErr;
+    throw wrapped;
+  }
+
   const text = result?.response?.text?.();
   if (!text) {
-    throw new Error('Gemini tidak mengembalikan respons. Coba lagi sebentar.');
+    throw new Error(`Gemini (${usedModel}) tidak mengembalikan respons. Coba lagi sebentar.`);
   }
 
   let parsed;
   try {
     parsed = extractJson(text);
   } catch (err) {
-    const wrapped = new Error(`Gagal membaca respons Gemini: ${err.message}`);
+    const wrapped = new Error(`Gagal membaca respons Gemini (${usedModel}): ${err.message}`);
     wrapped.code = 'GEMINI_PARSE_ERROR';
     wrapped.cause = err;
     throw wrapped;

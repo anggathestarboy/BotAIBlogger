@@ -21,7 +21,7 @@ export function getEnv() {
     telegramWebhookSecret: readEnv('TELEGRAM_WEBHOOK_SECRET'),
     telegramAllowedUserId: readEnv('TELEGRAM_ALLOWED_USER_ID'),
     geminiApiKey: readEnv('GEMINI_API_KEY'),
-    geminiModel: readEnv('GEMINI_MODEL') || 'gemini-2.0-flash',
+    geminiModel: readEnv('GEMINI_MODEL') || 'auto',
     googleClientId: readEnv('GOOGLE_CLIENT_ID'),
     googleClientSecret: readEnv('GOOGLE_CLIENT_SECRET'),
     googleRefreshToken: readEnv('GOOGLE_REFRESH_TOKEN'),
