@@ -1,4 +1,4 @@
-﻿import 'dotenv/config';
+import 'dotenv/config';
 import http from 'node:http';
 import { URL } from 'node:url';
 import readline from 'node:readline';

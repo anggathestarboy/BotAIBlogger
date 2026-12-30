@@ -1,4 +1,4 @@
-﻿# Telegram Blogger AI Bot
+# Telegram Blogger AI Bot
 
 Bot Telegram berbasis Node.js untuk **membuat artikel dengan Gemini AI** lalu **langsung menerbitkan ke Blogger** melalui webhook Vercel.
 

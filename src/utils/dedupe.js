@@ -1,4 +1,4 @@
-﻿const seenUpdates = new Map();
+const seenUpdates = new Map();
 const MAX_ENTRIES = 500;
 const TTL_MS = 10 * 60 * 1000; // 10 minutes
 

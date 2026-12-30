@@ -1,4 +1,4 @@
-﻿import { createBot } from '../src/telegram/bot.js';
+import { createBot } from '../src/telegram/bot.js';
 import { getEnv, validateEnv } from '../src/config/env.js';
 import { isDuplicateUpdate } from '../src/utils/dedupe.js';
 import { logger } from '../src/utils/logger.js';

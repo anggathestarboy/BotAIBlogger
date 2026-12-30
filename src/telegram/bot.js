@@ -1,4 +1,4 @@
-﻿import { Telegraf } from 'telegraf';
+import { Telegraf } from 'telegraf';
 import { message } from 'telegraf/filters';
 import { getEnv, getAllowedUserId } from '../config/env.js';
 import { generateArticle } from '../services/gemini.js';

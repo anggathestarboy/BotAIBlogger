@@ -1,4 +1,4 @@
-﻿{
+{
   "name": "telegram-blogger-ai-bot",
   "version": "1.0.0",
   "description": "Telegram bot untuk generate dan publish artikel Blogger menggunakan Gemini AI",

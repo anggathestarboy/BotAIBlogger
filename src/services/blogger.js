@@ -1,4 +1,4 @@
-﻿import { getEnv } from '../config/env.js';
+import { getEnv } from '../config/env.js';
 import { getGoogleAccessToken, clearCachedGoogleToken } from './auth.js';
 import { sanitizeArticleHtml } from '../utils/html.js';
 

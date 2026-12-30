@@ -1,4 +1,4 @@
-﻿import { getEnv } from '../config/env.js';
+import { getEnv } from '../config/env.js';
 
 const TOKEN_ENDPOINT = 'https://oauth2.googleapis.com/token';
 

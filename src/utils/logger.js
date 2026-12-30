@@ -1,4 +1,4 @@
-﻿function ts() {
+function ts() {
   return new Date().toISOString();
 }
 

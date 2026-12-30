@@ -1,4 +1,4 @@
-﻿import { GoogleGenerativeAI } from '@google/generative-ai';
+import { GoogleGenerativeAI } from '@google/generative-ai';
 import { getEnv } from '../config/env.js';
 import { sanitizeArticleHtml, htmlToPlainText } from '../utils/html.js';
 
