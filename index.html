@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="id" class="scroll-smooth">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bot AI Blogger | Kelola Blogger dari Telegram</title>
+<meta name="description" content="Integrasi AI dengan Telegram untuk mengoptimalkan Blogger.">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;700;800&display=swap" rel="stylesheet">
+<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<script>
+tailwind.config={theme:{extend:{
+colors:{krem:'#FFF4E0',tg:'#5EC8FF',blog:'#FF8A2A',limau:'#C8F560',pink:'#FF9CCB'},
+fontFamily:{head:['"Plus Jakarta Sans"','sans-serif'],body:['"Plus Jakarta Sans"','sans-serif']},
+boxShadow:{nb:'6px 6px 0 #000',nbl:'10px 10px 0 #000'}}}}
+</script>
+<style type="text/tailwindcss">
+.btn{@apply inline-block border-[3px] border-black rounded-lg px-5 py-3 font-bold shadow-nb transition hover:translate-x-1 hover:translate-y-1 hover:shadow-none;}
+.box{@apply border-[3px] border-black rounded-xl shadow-nb;}
+:focus-visible{outline:4px solid #000;outline-offset:3px;}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto!important}*{transition:none!important}}
+</style>
+</head>
+<body class="bg-krem text-black font-body overflow-x-hidden">
+
+<header class="sticky top-0 z-20 bg-krem border-b-[3px] border-black">
+  <nav class="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between">
+    <a data-repo class="font-head font-extrabold text-xl flex items-center gap-2"><svg class="w-10 h-10 shrink-0" viewBox="0 0 40 40" aria-hidden="true" stroke="#000" stroke-width="3" stroke-linejoin="round"><rect x="2" y="2" width="36" height="36" rx="9" fill="#FF8A2A"/><path d="M9 31V9h12a11 11 0 0 1 0 22Z" fill="#5EC8FF"/><circle cx="21" cy="20" r="5" fill="#C8F560"/></svg>Bot AI Blogger</a>
+    <button id="menuBtn" class="md:hidden box bg-limau px-3 py-1 font-bold" aria-expanded="false" aria-controls="menu">Menu</button>
+    <div id="menu" class="hidden md:flex absolute md:static top-full inset-x-0 bg-krem border-b-[3px] md:border-0 border-black p-4 md:p-0 flex-col md:flex-row gap-5 md:items-center font-bold">
+      <a data-repo>Fitur</a><a data-repo>Cara kerja</a><a data-repo>Dokumentasi</a>
+      <a data-repo class="btn bg-blog !py-2"><i class="fa-brands fa-github mr-2" aria-hidden="true"></i>Buka GitHub</a>
+    </div>
+  </nav>
+</header>
+
+<main>
+<section class="max-w-6xl mx-auto px-4 py-14 md:py-24 grid lg:grid-cols-2 gap-12 items-center">
+  <div>
+    <h1 class="font-head font-extrabold text-5xl sm:text-6xl xl:text-7xl leading-[1.02]">Urus Blogger cukup lewat chat.</h1>
+    <p class="mt-6 text-lg max-w-md">Bot AI Blogger menghubungkan AI dengan Telegram untuk membantu mengoptimalkan blog Blogger Anda, dari ide sampai naskah.</p>
+    <div class="mt-8 flex flex-wrap gap-5">
+      <a data-repo class="btn bg-blog"><i class="fa-brands fa-github mr-2" aria-hidden="true"></i>Lihat di GitHub</a>
+      <a data-repo class="btn bg-white">Cara memasang</a>
+    </div>
+  </div>
+
+  <div class="box !shadow-nbl bg-white overflow-hidden" aria-label="Contoh percakapan dengan bot">
+    <div class="bg-tg border-b-[3px] border-black px-4 py-3 font-bold"><i class="fa-brands fa-telegram mr-2" aria-hidden="true"></i>Bot AI Blogger <span class="font-normal text-sm">(simulasi)</span></div>
+    <div id="chat" class="h-72 overflow-y-auto p-4 flex flex-col gap-3" aria-live="polite">
+      <p class="self-start max-w-[85%] box !shadow-none bg-krem px-3 py-2">Halo! Pilih perintah di bawah untuk melihat contohnya.</p>
+    </div>
+    <div class="border-t-[3px] border-black p-3 flex flex-wrap gap-2">
+      <button data-cmd="ide" class="box !shadow-none bg-limau px-3 py-1 font-bold hover:bg-white">Cari ide</button>
+      <button data-cmd="tulis" class="box !shadow-none bg-pink px-3 py-1 font-bold hover:bg-white">Tulis draf</button>
+      <button data-cmd="seo" class="box !shadow-none bg-tg px-3 py-1 font-bold hover:bg-white">Cek SEO</button>
+    </div>
+  </div>
+</section>
+
+<section class="bg-black py-16">
+  <div class="max-w-6xl mx-auto px-4">
+    <h2 class="font-head font-extrabold text-4xl text-krem mb-10">Yang bisa dibantu bot</h2>
+    <div class="grid md:grid-cols-3 gap-6">
+      <a data-repo class="box bg-limau p-6 md:-rotate-1 hover:rotate-0 transition"><h3 class="font-head font-extrabold text-2xl mb-2"><i class="fa-solid fa-lightbulb mr-2" aria-hidden="true"></i>Ide artikel</h3><p>Dapatkan topik dan judul saat Anda kehabisan bahan tulisan.</p></a>
+      <a data-repo class="box bg-pink p-6 md:rotate-1 hover:rotate-0 transition"><h3 class="font-head font-extrabold text-2xl mb-2"><i class="fa-solid fa-pen-nib mr-2" aria-hidden="true"></i>Draf tulisan</h3><p>AI menyusun kerangka dan naskah awal yang tinggal Anda rapikan.</p></a>
+      <a data-repo class="box bg-tg p-6 md:-rotate-1 hover:rotate-0 transition"><h3 class="font-head font-extrabold text-2xl mb-2"><i class="fa-solid fa-magnifying-glass mr-2" aria-hidden="true"></i>Optimasi SEO</h3><p>Perbaiki judul, deskripsi, dan label supaya artikel lebih mudah ditemukan.</p></a>
+    </div>
+  </div>
+</section>
+
+<section class="max-w-3xl mx-auto px-4 py-20">
+  <h2 class="font-head font-extrabold text-4xl mb-8">Tiga langkah dari chat ke blog</h2>
+  <ol class="space-y-5">
+    <li class="box bg-white p-5"><b>1. Kirim permintaan</b><br>Tulis topik Anda di Telegram.</li>
+    <li class="box bg-white p-5"><b>2. AI mengerjakan</b><br>Bot mengolah permintaan dan mengirim hasilnya.</li>
+    <li class="box bg-white p-5"><b>3. Periksa dan terbitkan</b><br>Cek fakta dan gaya bahasa, lalu terbitkan di Blogger.</li>
+  </ol>
+</section>
+
+<section class="max-w-6xl mx-auto px-4 pb-20">
+  <div class="box !shadow-nbl bg-blog p-8 md:p-14 text-center">
+    <h2 class="font-head font-extrabold text-4xl md:text-5xl">Coba pasang botnya</h2>
+    <p class="mt-3 mb-7">Kode sumber dan petunjuk ada di repositori GitHub.</p>
+    <a data-repo class="btn bg-white"><i class="fa-brands fa-github mr-2" aria-hidden="true"></i>Buka repositori</a>
+  </div>
+</section>
+</main>
+
+<footer class="border-t-[3px] border-black bg-limau">
+  <div class="max-w-6xl mx-auto px-4 py-6 flex flex-wrap justify-between gap-3 font-bold">
+    <span>Bot AI Blogger</span><span>di buat Oleh <a href="https://rizqianggara.vercel.app/" target="_blank" rel="noopener noreferrer" class="underline">Rizqi Anggara</a></span><a data-repo class="underline">github.com/anggathestarboy/BotAIBlogger</a>
+  </div>
+</footer>
+
+<script>
+const REPO='https://github.com/anggathestarboy/BotAIBlogger';
+document.querySelectorAll('a[data-repo]').forEach(a=>{a.href=REPO;a.target='_blank';a.rel='noopener noreferrer';});
+
+const btn=document.getElementById('menuBtn'),menu=document.getElementById('menu');
+btn.addEventListener('click',()=>{
+  const open=menu.classList.toggle('hidden')===false;
+  menu.classList.toggle('flex',open);
+  btn.setAttribute('aria-expanded',open);
+});
+
+const contoh={
+  ide:['Cari ide soal berkebun','1. Menanam cabai di pot\n2. Kompos dari sisa dapur\n3. Tanaman untuk pemula'],
+  tulis:['Tulis draf: kompos dapur','Judul: Cara Membuat Kompos dari Sisa Dapur\nKerangka: bahan, langkah, kesalahan umum.'],
+  seo:['Cek SEO artikel kompos','Saran: taruh kata kunci di judul, tambah deskripsi penelusuran, beri label "berkebun".']
+};
+const chat=document.getElementById('chat');
+let sibuk=false;
+function bubble(text,mine){
+  const p=document.createElement('p');
+  p.className='max-w-[85%] whitespace-pre-line border-[3px] border-black rounded-xl px-3 py-2 '+(mine?'self-end bg-tg':'self-start bg-krem');
+  p.textContent=text;chat.appendChild(p);chat.scrollTop=chat.scrollHeight;return p;
+}
+document.querySelectorAll('[data-cmd]').forEach(b=>b.addEventListener('click',()=>{
+  if(sibuk)return;sibuk=true;
+  const [tanya,jawab]=contoh[b.dataset.cmd];
+  bubble(tanya,true);
+  const t=bubble('Mengetik...',false);
+  setTimeout(()=>{t.textContent=jawab;chat.scrollTop=chat.scrollHeight;sibuk=false;},800);
+}));
+</script>
+</body>
+</html>
