@@ -124,25 +124,43 @@ export async function generateArticle(userPrompt, env = getEnv()) {
   }
 
   const genAI = new GoogleGenerativeAI(env.geminiApiKey);
-  const model = genAI.getGenerativeModel({
-    model: env.geminiModel || 'gemini-2.0-flash',
-    generationConfig: {
-      temperature: 0.7,
-      topP: 0.95,
-      maxOutputTokens: 8192,
-      responseMimeType: 'application/json',
-    },
-  });
+  const modelName = env.geminiModel || 'gemini-2.0-flash';
+  const generationConfig = {
+    temperature: 0.7,
+    topP: 0.95,
+    maxOutputTokens: 8192,
+    responseMimeType: 'application/json',
+  };
+
+  const model = genAI.getGenerativeModel({ model: modelName, generationConfig });
 
   let result;
   try {
     result = await model.generateContent(buildPrompt(prompt));
   } catch (err) {
     const msg = err?.message || 'Gagal menghubungi Gemini API.';
-    const wrapped = new Error(`Gagal membuat artikel dengan Gemini: ${msg}`);
-    wrapped.code = 'GEMINI_REQUEST_ERROR';
-    wrapped.cause = err;
-    throw wrapped;
+    // Retry once without JSON mime type for model/SDK compatibility issues
+    const shouldRetry = /responseMimeType|mime|json|unsupported|invalid/i.test(msg);
+    if (shouldRetry) {
+      try {
+        const fallbackModel = genAI.getGenerativeModel({
+          model: modelName,
+          generationConfig: { temperature: 0.7, topP: 0.95, maxOutputTokens: 8192 },
+        });
+        result = await fallbackModel.generateContent(buildPrompt(prompt));
+      } catch (err2) {
+        const msg2 = err2?.message || msg;
+        const wrapped = new Error(`Gagal membuat artikel dengan Gemini (${modelName}): ${msg2}`);
+        wrapped.code = 'GEMINI_REQUEST_ERROR';
+        wrapped.cause = err2;
+        throw wrapped;
+      }
+    } else {
+      const wrapped = new Error(`Gagal membuat artikel dengan Gemini (${modelName}): ${msg}`);
+      wrapped.code = 'GEMINI_REQUEST_ERROR';
+      wrapped.cause = err;
+      throw wrapped;
+    }
   }
 
   const text = result?.response?.text?.();

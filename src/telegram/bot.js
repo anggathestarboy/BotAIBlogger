@@ -32,15 +32,28 @@ function formatError(err) {
   const map = {
     ENV_MISSING: 'Konfigurasi server belum lengkap. Periksa environment variable di Vercel.',
     ENV_INVALID: 'Konfigurasi TELEGRAM_ALLOWED_USER_ID tidak valid.',
-    GEMINI_REQUEST_ERROR: 'Gagal menghubungi layanan Gemini. Coba lagi beberapa saat.',
-    GEMINI_PARSE_ERROR: 'Respons Gemini tidak bisa diproses. Coba kirim prompt lagi.',
+    GEMINI_REQUEST_ERROR: 'Gagal menghubungi layanan Gemini.',
+    GEMINI_PARSE_ERROR: 'Respons Gemini tidak bisa diproses.',
     GOOGLE_OAUTH_ERROR: 'Autentikasi Google gagal. Periksa konfigurasi OAuth/Refresh Token.',
-    BLOGGER_API_ERROR: 'Gagal berkomunikasi dengan Blogger API. Periksa izin dan konfigurasi blog.',
+    BLOGGER_API_ERROR: 'Gagal berkomunikasi dengan Blogger API.',
   };
-  if (code && map[code]) return map[code];
-  const msg = err?.message || 'Terjadi kesalahan yang tidak diketahui.';
-  // Avoid leaking secrets; keep it short
-  return msg.slice(0, 300);
+
+  const raw = String(err?.message || 'Terjadi kesalahan yang tidak diketahui.');
+  // Redact obvious secret-like patterns
+  const safe = raw
+    .replace(/AIza[0-9A-Za-z\-_]{10,}/g, '[REDACTED_API_KEY]')
+    .replace(/ya29\.[0-9A-Za-z\-_]+/g, '[REDACTED_TOKEN]')
+    .replace(/1\/\/[0-9A-Za-z\-_]+/g, '[REDACTED_TOKEN]')
+    .replace(/"refresh_token"\s*:\s*"[^"]+"/gi, '"refresh_token":"[REDACTED]"')
+    .replace(/"access_token"\s*:\s*"[^"]+"/gi, '"access_token":"[REDACTED]"')
+    .slice(0, 500);
+
+  if (code && map[code]) {
+    // Include safe detail for debugging without leaking secrets
+    return `${map[code]} Detail: ${safe}`;
+  }
+
+  return safe.slice(0, 300);
 }
 
 async function sendStatus(ctx, text) {
