@@ -1,0 +1,21 @@
+﻿{
+  "name": "telegram-blogger-ai-bot",
+  "version": "1.0.0",
+  "description": "Telegram bot untuk generate dan publish artikel Blogger menggunakan Gemini AI",
+  "type": "module",
+  "private": true,
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "dev": "node --watch scripts/local-dev.js",
+    "set-webhook": "node scripts/set-webhook.js",
+    "get-refresh-token": "node scripts/get-refresh-token.js",
+    "check": "node --check api/webhook.js"
+  },
+  "dependencies": {
+    "@google/generative-ai": "^0.24.1",
+    "dotenv": "^16.4.7",
+    "telegraf": "^4.16.3"
+  }
+}
