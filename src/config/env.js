@@ -31,14 +31,6 @@ export function getEnv() {
 }
 
 export function validateEnv(env = getEnv()) {
-  const missing = [];
-  for (const name of REQUIRED_ENV_VARS) {
-    const key = name
-      .toLowerCase()
-      .replace(/_([a-z])/g, (_, c) => c.toUpperCase());
-    // map env names to getEnv keys
-  }
-  // explicit mapping
   const map = {
     TELEGRAM_BOT_TOKEN: env.telegramBotToken,
     TELEGRAM_WEBHOOK_SECRET: env.telegramWebhookSecret,
@@ -49,9 +41,9 @@ export function validateEnv(env = getEnv()) {
     GOOGLE_REFRESH_TOKEN: env.googleRefreshToken,
     BLOGGER_BLOG_ID: env.bloggerBlogId,
   };
-  for (const [name, value] of Object.entries(map)) {
-    if (!value) missing.push(name);
-  }
+  const missing = Object.entries(map)
+    .filter(([, value]) => !value)
+    .map(([name]) => name);
   return {
     ok: missing.length === 0,
     missing,

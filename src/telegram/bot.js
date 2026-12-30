@@ -117,7 +117,7 @@ async function handleGenerate(ctx, promptText, env) {
       : '';
 
     const finalText =
-      `✅ Artikel berhasil diterbitkan.\n\n` +
+      `[BERHASIL] Artikel berhasil diterbitkan.\n\n` +
       `Judul: ${article.title}` +
       `${descPreview}` +
       `${labelLine}` +
@@ -139,7 +139,7 @@ async function handleGenerate(ctx, promptText, env) {
     });
     const safeMessage = formatError(err);
     const failText =
-      `❌ Proses gagal.\n\n` +
+      `[GAGAL] Proses gagal.\n\n` +
       `Alasan: ${safeMessage}\n\n` +
       `Silakan coba lagi. Jika masalah berlanjut, periksa konfigurasi bot di Vercel.`;
     try {
@@ -217,7 +217,7 @@ export function createBot(env = getEnv()) {
   bot.start(async (ctx) => {
     const name = ctx.from?.first_name || 'teman';
     await ctx.reply(
-      `Halo, ${name}! 👋\n\n` +
+      `Halo, ${name}!\n\n` +
         `Saya bot untuk membuat dan menerbitkan artikel Blogger secara otomatis dengan bantuan Gemini AI.\n\n` +
         `Cara pakai cepat:\n` +
         `- Kirim prompt langsung, contoh: "Buatkan artikel tentang manfaat tidur cukup"\n` +
@@ -254,7 +254,7 @@ export function createBot(env = getEnv()) {
       await ctx.reply('Memeriksa koneksi ke Blogger...', { disable_web_page_preview: true });
       const info = await getBlogInfo(env);
       const lines = [
-        '✅ Koneksi Blogger berhasil.',
+        '[OK] Koneksi Blogger berhasil.',
         '',
         `Nama blog: ${info.name}`,
         `ID blog: ${info.id}`,
@@ -264,7 +264,7 @@ export function createBot(env = getEnv()) {
       await ctx.reply(lines.join('\n'), { disable_web_page_preview: true });
     } catch (err) {
       logger.error('Blog check failed', { message: err?.message, code: err?.code });
-      await ctx.reply(`❌ Gagal memeriksa Blogger.\nAlasan: ${formatError(err)}`, {
+      await ctx.reply(`[GAGAL] Gagal memeriksa Blogger.\nAlasan: ${formatError(err)}`, {
         disable_web_page_preview: true,
       });
     }

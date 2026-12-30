@@ -59,7 +59,7 @@ function unauthorized(res, message = 'Unauthorized') {
 }
 
 export default async function handler(req, res) {
-  const { env } = getBot();
+  const env = getEnv();
   const { ok, missing } = validateEnv(env);
 
   if (req.method === 'GET') {
@@ -81,7 +81,7 @@ export default async function handler(req, res) {
   if (!ok) {
     logger.error('Webhook called but env is incomplete', { missing });
     // Return 200 to avoid Telegram endless retries, but log the issue
-    return res.status(200).json({ ok: false, error: 'Server configuration incomplete' });
+    return res.status(200).json({ ok: false, error: 'Server configuration incomplete', missing });
   }
 
   // Verify Telegram secret token
