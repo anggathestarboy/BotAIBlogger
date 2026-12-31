@@ -137,8 +137,9 @@ export async function publishArticleToBlogger(article, env = getEnv()) {
   };
 }
 
-export async function listBlogPosts({ status = 'published', maxResults = 50, labels } = {}, env = getEnv()) {
-  const params = new URLSearchParams({ status, maxResults: String(maxResults) });
+export async function listBlogPosts({ status = 'live', maxResults = 50, labels } = {}, env = getEnv()) {
+  const normalized = status === 'published' ? 'live' : status; // Blogger API v3 uses "live" (not "published")
+  const params = new URLSearchParams({ status: normalized, maxResults: String(maxResults) });
   if (labels) params.set('labels', labels);
   const data = await bloggerApi(`posts?${params.toString()}`, {}, env);
   return Array.isArray(data?.items) ? data.items : [];
