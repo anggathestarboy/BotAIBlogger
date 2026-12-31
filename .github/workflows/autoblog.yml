@@ -1,0 +1,24 @@
+name: Autonomous AI Blogger
+
+on:
+  schedule:
+    # 05:00 UTC = 12:00 WIB, setiap hari
+    - cron: '0 5 * * *'
+  workflow_dispatch:
+
+jobs:
+  autoblog:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Tunggu acak 0-120 menit (eksekusi 12.00-14.30 WIB)
+        run: sleep $((RANDOM % 7200))
+
+      - name: Picu artikel otomatis di Vercel
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          CRON_URL: ${{ vars.AUTOBLOG_CRON_URL || 'https://anggarabloggerbot.vercel.app/api/cron' }}
+        run: |
+          curl -fsS --max-time 180 \
+            -H "Authorization: Bearer $CRON_SECRET" \
+            "$CRON_URL"

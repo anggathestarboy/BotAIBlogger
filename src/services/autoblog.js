@@ -283,15 +283,6 @@ export async function runAutonomousBlog({ force = false, env = getEnv() } = {}) 
   try {
     log('Proses dimulai', { force, wibTime: formatSlot(wib.minutesOfDay) });
 
-    if (!state.targetSlotByDate?.[wib.date]) {
-      state.targetSlotByDate = {
-        ...(state.targetSlotByDate || {}),
-        [wib.date]: dailyRandomSlot(wib.date, env.telegramWebhookSecret),
-      };
-      state = await saveState(state, env);
-    }
-    const targetSlot = state.targetSlotByDate[wib.date];
-
     if (!force && !state.enabled) {
       log('Dinonaktifkan, dilewati');
       return { ok: true, skipped: true, reason: 'Autonomous blogger sedang dinonaktifkan.' };
@@ -300,11 +291,6 @@ export async function runAutonomousBlog({ force = false, env = getEnv() } = {}) 
     if (!force && !isWithinAutoblogWindow(wib)) {
       log('Di luar jendela 12.00-15.00 WIB, dilewati');
       return { ok: true, skipped: true, reason: 'Di luar jendela 12.00-15.00 WIB.' };
-    }
-
-    if (!force && wib.minutesOfDay < targetSlot) {
-      log('Belum mencapai jadwal acak hari ini', { target: formatSlot(targetSlot) });
-      return { ok: true, skipped: true, reason: `Menunggu jadwal acak hari ini (${formatSlot(targetSlot)} WIB).` };
     }
 
     stage = 'check-daily';
