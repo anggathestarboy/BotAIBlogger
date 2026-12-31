@@ -3,6 +3,15 @@
   "functions": {
     "api/webhook.js": {
       "maxDuration": 60
+    },
+    "api/cron.js": {
+      "maxDuration": 60
     }
-  }
+  },
+  "crons": [
+    {
+      "path": "/api/cron",
+      "schedule": "*/15 5-7 * * *"
+    }
+  ]
 }

@@ -19,7 +19,7 @@ Cukup kirim prompt ke Telegram, bot akan menghasilkan artikel (judul, deskripsi 
 
 - Node.js (ES Modules)
 - Telegraf.js (Telegram Bot)
-- Groq API (`@google/generative-ai`)
+- Groq API (REST Chat Completions, OpenAI-compatible)
 - Blogger API v3 (REST)
 - Google OAuth 2.0 (refresh token)
 - Vercel Functions (serverless webhook)
@@ -36,7 +36,7 @@ Cukup kirim prompt ke Telegram, bot akan menghasilkan artikel (judul, deskripsi 
 │   ├── services/
 │   │   ├── auth.js             # Refresh access token Google OAuth
 │   │   ├── blogger.js          # Publish artikel & cek info blog
-│   │   └── gemini.js           # Generate artikel via Groq
+│   │   ├── groq.js            # Generate artikel via Groq
 │   ├── telegram/
 │   │   └── bot.js              # Handler command & pesan Telegram
 │   └── utils/
@@ -111,7 +111,7 @@ String ini akan dikirim saat `setWebhook` dan diverifikasi oleh server pada head
 
 ### C. Groq API Key
 
-1. Buka Google AI Studio: https://console.groq.com/keys
+1. Buka Groq Console: https://console.groq.com/keys
 2. Login dengan akun Google.
 3. Buat API key baru di Groq.
 4. Simpan ke `GROQ_API_KEY`.
@@ -391,3 +391,52 @@ Atau pakai command:
 ## Lisensi
 
 Gunakan bebas untuk kebutuhan pribadi/internal Anda.
+
+## 11. Autonomous AI Blogger (Artikel Otomatis Harian)
+
+Fitur ini membuat bot **bekerja mandiri** tanpa perintah Telegram: setiap hari antara **12.00–15.00 WIB**, bot memilih jadwal acak, mencari topik dari banyak sumber publik, melakukan riset + fact-check, menulis artikel, menerbitkannya ke Blogger, lalu mengirim notifikasi ke `TELEGRAM_ALLOWED_USER_ID`.
+
+### Cara kerja
+1. Vercel Cron memanggil `GET /api/cron` berkala pada jendela 12.00–15.00 WIB (`vercel.json`).
+2. Endpoint memverifikasi header `Authorization: Bearer <CRON_SECRET>`.
+3. Sistem memilih **1 slot acak 15 menit** per hari (12.00–14.45 WIB) secara deterministik dari tanggal + secret, lalu hanya mengeksekusi saat slot tersebut tiba.
+4. Cek harian: jika sudah ada artikel terbit hari ini → langsung berhenti (maks. **1 artikel/hari**).
+5. Riset multi-sumber: Google News RSS (proxy tren/publik), Hacker News, Reddit, RSS media (The Verge, Ars Technica, Detik, Kompas).
+6. AI memilih hingga 3 kandidat topik lintas kategori, menghindari judul yang sudah pernah dibahas.
+7. Untuk tiap kandidat: kumpulkan sumber tambahan (Google News RSS, Wikipedia, Hacker News Algolia) → fact-check minimal **3 URL terverifikasi** → tulis artikel editorial.
+8. Validasi: HTML disanitasi, H2/H3 ada, panjang minimal, ≥3 URL sumber harus berasal dari daftar hasil riset (URL karangan ditolak), judul tidak mirip riwayat.
+9. Cek ulang tepat sebelum publish untuk mencegah posting ganda, lalu publish langsung via Blogger API v3.
+10. Riwayat, status aktif/nonaktif, dan jadwal acak disimpan di **draft internal Blogger** (label `autoblog-internal-state`) — tanpa database tambahan. Jangan hapus/publikasikan draft ini.
+11. Notifikasi Telegram dikirim hanya ke `TELEGRAM_ALLOWED_USER_ID`.
+
+### Environment tambahan
+Tambahkan di Vercel (dan `.env` lokal bila perlu):
+
+```env
+CRON_SECRET=secret-panjang-bebas-untuk-mengamankan-endpoint-cron
+AUTOBLOG_ENABLED=true
+```
+
+Vercel otomatis mengirim `Authorization: Bearer <CRON_SECRET>` ke Cron Jobs saat `CRON_SECRET` diset. Untuk tes manual:
+
+```bash
+curl -H "Authorization: Bearer $CRON_SECRET" https://anggarabloggerbot.vercel.app/api/cron
+```
+
+### Command Telegram tambahan
+- `/autoblog` — status, jadwal acak hari ini, dan run terakhir
+- `/autoblog_now` — jalankan proses sekarang (tetap mematuhi batas 1 artikel/hari)
+- `/autoblog_history` — 8 artikel otomatis terakhir
+- `/autoblog_stop` — nonaktifkan publikasi otomatis
+- `/autoblog_start` — aktifkan kembali
+
+### Catatan Vercel Cron
+- `vercel.json` memakai `*/15 5-7 * * *` (UTC = 12.00–15.45 WIB) agar slot acak benar-benar bisa dipilih di dalam jendela. Handler membatasi eksekusi hanya sebelum 15.00 WIB.
+- Paket **Hobby** membatasi frekuensi Cron (umumnya 1x/hari). Jika deploy gagal karena batas Cron, ganti schedule menjadi `"0 5 * * *"` (12.00 WIB setiap hari); jadwal acak penuh memerlukan paket yang mengizinkan Cron berkala.
+- Fungsi `api/cron.js` berjalan maksimal 60 detik (`maxDuration`). Jika proses riset + tulis + publish lebih lama dari itu, panggil ulang Cron atau naikkan durasi sesuai paket.
+
+### Pengujian lokal
+```bash
+node scripts/test-autoblog.js
+node scripts/test-autoblog-flow.js   # simulasi alur penuh dengan fetch mock, tanpa API nyata
+```

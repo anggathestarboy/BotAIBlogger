@@ -43,6 +43,28 @@ function extractBloggerError(data, status) {
   return apiMsg || `Permintaan Blogger API gagal (HTTP ${status}).`;
 }
 
+export async function bloggerApi(path, { method = 'GET', body } = {}, env = getEnv()) {
+  const blogId = env.bloggerBlogId;
+  if (!blogId) throw new Error('BLOGGER_BLOG_ID belum dikonfigurasi.');
+  const url = `${BLOGGER_API_BASE}/blogs/${encodeURIComponent(blogId)}/${String(path).replace(/^\//, '')}`;
+
+  let accessToken = await getGoogleAccessToken(env);
+  let { res, data } = await bloggerRequest(url, { method, body, accessToken });
+  if (res.status === 401) {
+    clearCachedGoogleToken();
+    accessToken = await getGoogleAccessToken(env);
+    ({ res, data } = await bloggerRequest(url, { method, body, accessToken }));
+  }
+  if (!res.ok) {
+    const err = new Error(`Blogger API gagal: ${extractBloggerError(data, res.status)}`);
+    err.code = 'BLOGGER_API_ERROR';
+    err.status = res.status;
+    err.detail = data;
+    throw err;
+  }
+  return data;
+}
+
 export async function publishArticleToBlogger(article, env = getEnv()) {
   const blogId = env.bloggerBlogId;
   if (!blogId) {
@@ -113,6 +135,13 @@ export async function publishArticleToBlogger(article, env = getEnv()) {
     title: data?.title || title,
     status: data?.status || 'published',
   };
+}
+
+export async function listBlogPosts({ status = 'published', maxResults = 50, labels } = {}, env = getEnv()) {
+  const params = new URLSearchParams({ status, maxResults: String(maxResults) });
+  if (labels) params.set('labels', labels);
+  const data = await bloggerApi(`posts?${params.toString()}`, {}, env);
+  return Array.isArray(data?.items) ? data.items : [];
 }
 
 export async function getBlogInfo(env = getEnv()) {

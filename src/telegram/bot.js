@@ -3,6 +3,7 @@ import { message } from 'telegraf/filters';
 import { getEnv, getAllowedUserId } from '../config/env.js';
 import { generateArticle } from '../services/groq.js';
 import { publishArticleToBlogger, getBlogInfo } from '../services/blogger.js';
+import { runAutonomousBlog, getAutoblogStatus, setAutoblogEnabled, getAutoblogHistory } from '../services/autoblog.js';
 import { logger } from '../utils/logger.js';
 
 const inFlightMessages = new Set(); // best-effort dedupe by chatId:messageId
@@ -241,6 +242,7 @@ export function createBot(env = getEnv()) {
         `Perintah tersedia:\n` +
         `/generate <prompt> - Buat dan terbitkan artikel\n` +
         `/blog - Cek koneksi Blogger\n` +
+        `/autoblog - Status artikel otomatis\n` +
         `/id - Lihat User ID Telegram Anda\n` +
         `/help - Panduan lengkap`,
       { disable_web_page_preview: true }
@@ -257,6 +259,12 @@ export function createBot(env = getEnv()) {
         `/blog\n\n` +
         `4) Lihat ID Telegram Anda:\n` +
         `/id\n\n` +
+        `Fitur Autonomous Blogger:\n` +
+        `/autoblog - Status & jadwal acak hari ini\n` +
+        `/autoblog_now - Jalankan artikel otomatis sekarang\n` +
+        `/autoblog_history - Riwayat artikel otomatis\n` +
+        `/autoblog_stop - Nonaktifkan publikasi otomatis\n` +
+        `/autoblog_start - Aktifkan kembali publikasi otomatis\n\n` +
         `Catatan:\n` +
         `- Bot hanya merespons User ID yang diizinkan.\n` +
         `- Artikel akan langsung diterbitkan ke Blogger (bukan draft).\n` +
@@ -290,6 +298,89 @@ export function createBot(env = getEnv()) {
     const text = ctx.message?.text || '';
     const prompt = text.replace(/^\/generate(@\S+)?\s*/i, '').trim();
     await handleGenerate(ctx, prompt, env);
+  });
+
+  bot.command('autoblog', async (ctx) => {
+    try {
+      const s = await getAutoblogStatus(env);
+      await ctx.reply(
+        `Status Autonomous Blogger\n\n` +
+        `Status: ${s.enabled ? 'AKTIF' : 'NONAKTIF'}\n` +
+        `Jadwal acak hari ini: ${s.todaySlot}\n` +
+        `Jendela: 12.00-15.00 WIB (maks. 1 artikel/hari)\n` +
+        `Terbit otomatis terakhir: ${s.lastSuccessDate || 'belum pernah'}\n` +
+        `Jumlah riwayat: ${s.historyCount}\n` +
+        `Konfigurasi: ${s.ready ? 'siap' : 'tidak lengkap'}\n` +
+        (s.lastRun ? `Run terakhir: ${s.lastRun.status} (${s.lastRun.stage})` : ''),
+        { disable_web_page_preview: true }
+      );
+    } catch (err) {
+      logger.error('Autoblog status failed', { message: err?.message });
+      await ctx.reply(`[GAGAL] Gagal membaca status autoblog.\nAlasan: ${formatError(err)}`, {
+        disable_web_page_preview: true,
+      });
+    }
+  });
+
+  bot.command('autoblog_now', async (ctx) => {
+    const statusMsg = await ctx.reply('Menjalankan proses artikel otomatis sekarang...', {
+      disable_web_page_preview: true,
+    });
+    try {
+      const result = await runAutonomousBlog({ force: true, env });
+      const text = result.ok
+        ? result.skipped
+          ? `[SKIP] ${result.reason}`
+          : `[BERHASIL] Artikel otomatis terbit.\nJudul: ${result.title}\nSumber: ${result.sources}\nURL: ${result.url || '-'}`
+        : `[GAGAL] Tahap ${result.stage}: ${result.error}`;
+      await ctx.telegram.editMessageText(statusMsg.chat.id, statusMsg.message_id, undefined, text, {
+        disable_web_page_preview: true,
+      }).catch(() => ctx.reply(text, { disable_web_page_preview: true }));
+    } catch (err) {
+      logger.error('Autoblog now failed', { message: err?.message });
+      await ctx.reply(`[GAGAL] ${formatError(err)}`, { disable_web_page_preview: true });
+    }
+  });
+
+  bot.command('autoblog_history', async (ctx) => {
+    try {
+      const items = await getAutoblogHistory(8, env);
+      if (!items.length) {
+        await ctx.reply('Belum ada riwayat artikel otomatis.', { disable_web_page_preview: true });
+        return;
+      }
+      const lines = items.map((it, i) =>
+        `${i + 1}. [${it.date}] ${it.title}\n   ${it.url || ''}`
+      );
+      await ctx.reply(`Riwayat Artikel Otomatis\n\n${lines.join('\n\n')}`, {
+        disable_web_page_preview: true,
+      });
+    } catch (err) {
+      logger.error('Autoblog history failed', { message: err?.message });
+      await ctx.reply(`[GAGAL] Gagal membaca riwayat.\nAlasan: ${formatError(err)}`, {
+        disable_web_page_preview: true,
+      });
+    }
+  });
+
+  bot.command('autoblog_stop', async (ctx) => {
+    try {
+      await setAutoblogEnabled(false, env);
+      await ctx.reply('Publikasi otomatis dinonaktifkan.', { disable_web_page_preview: true });
+    } catch (err) {
+      logger.error('Autoblog stop failed', { message: err?.message });
+      await ctx.reply(`[GAGAL] ${formatError(err)}`, { disable_web_page_preview: true });
+    }
+  });
+
+  bot.command('autoblog_start', async (ctx) => {
+    try {
+      await setAutoblogEnabled(true, env);
+      await ctx.reply('Publikasi otomatis diaktifkan kembali.', { disable_web_page_preview: true });
+    } catch (err) {
+      logger.error('Autoblog start failed', { message: err?.message });
+      await ctx.reply(`[GAGAL] ${formatError(err)}`, { disable_web_page_preview: true });
+    }
   });
 
   // Plain text message as prompt

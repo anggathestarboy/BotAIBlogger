@@ -104,7 +104,7 @@ function validateArticle(raw) {
   };
 }
 
-async function callGroq({ apiKey, model, prompt }) {
+async function callGroq({ apiKey, model, prompt, system, maxTokens }) {
   const res = await fetch(GROQ_API_URL, {
     method: 'POST',
     headers: {
@@ -114,11 +114,11 @@ async function callGroq({ apiKey, model, prompt }) {
     body: JSON.stringify({
       model,
       temperature: 0.7,
-      max_tokens: 8192,
+      max_tokens: maxTokens || 8192,
       messages: [
         {
           role: 'system',
-          content: 'Kamu adalah penulis blog profesional. Jawab hanya dengan JSON valid sesuai instruksi pengguna.',
+          content: system || 'Kamu adalah penulis blog profesional. Jawab hanya dengan JSON valid sesuai instruksi pengguna.',
         },
         {
           role: 'user',
@@ -141,6 +141,39 @@ async function callGroq({ apiKey, model, prompt }) {
   return typeof text === 'string' ? text : '';
 }
 
+export async function generateJson(prompt, { env = getEnv(), system, maxTokens = 8192, stage = 'AI' } = {}) {
+  const model = env.groqModel || 'openai/gpt-oss-120b';
+  let text;
+  try {
+    text = await callGroq({
+      apiKey: env.groqApiKey,
+      model,
+      prompt: String(prompt).trim(),
+      system: system || 'Kamu adalah asisten penulis blog profesional. Jawab hanya dengan JSON valid sesuai instruksi pengguna.',
+      maxTokens,
+    });
+  } catch (err) {
+    const msg = err?.message || 'Gagal menghubungi Groq API.';
+    const wrapped = new Error(`Gagal ${stage} dengan Groq (${model}): ${msg}`);
+    wrapped.code = 'GROQ_REQUEST_ERROR';
+    wrapped.cause = err;
+    throw wrapped;
+  }
+
+  if (!text) {
+    throw new Error(`Groq (${model}) tidak mengembalikan respons pada tahap ${stage}.`);
+  }
+
+  try {
+    return extractJson(text);
+  } catch (err) {
+    const wrapped = new Error(`Gagal membaca respons Groq pada tahap ${stage}: ${err.message}`);
+    wrapped.code = 'GROQ_PARSE_ERROR';
+    wrapped.cause = err;
+    throw wrapped;
+  }
+}
+
 export async function generateArticle(userPrompt, env = getEnv()) {
   if (!userPrompt || !String(userPrompt).trim()) {
     throw new Error('Prompt artikel tidak boleh kosong.');
@@ -154,36 +187,11 @@ export async function generateArticle(userPrompt, env = getEnv()) {
     throw new Error('Prompt terlalu panjang. Mohon ringkas permintaan Anda (maks. 4000 karakter).');
   }
 
-  const model = env.groqModel || 'openai/gpt-oss-120b';
-
-  let text;
-  try {
-    text = await callGroq({
-      apiKey: env.groqApiKey,
-      model,
-      prompt: buildPrompt(prompt),
-    });
-  } catch (err) {
-    const msg = err?.message || 'Gagal menghubungi Groq API.';
-    const wrapped = new Error(`Gagal membuat artikel dengan Groq (${model}): ${msg}`);
-    wrapped.code = 'GROQ_REQUEST_ERROR';
-    wrapped.cause = err;
-    throw wrapped;
-  }
-
-  if (!text) {
-    throw new Error(`Groq (${model}) tidak mengembalikan respons. Coba lagi sebentar.`);
-  }
-
-  let parsed;
-  try {
-    parsed = extractJson(text);
-  } catch (err) {
-    const wrapped = new Error(`Gagal membaca respons Groq (${model}): ${err.message}`);
-    wrapped.code = 'GROQ_PARSE_ERROR';
-    wrapped.cause = err;
-    throw wrapped;
-  }
+  const parsed = await generateJson(buildPrompt(prompt), {
+    env,
+    system: 'Kamu adalah penulis blog profesional. Jawab hanya dengan JSON valid sesuai instruksi pengguna.',
+    stage: 'membuat artikel',
+  });
 
   return validateArticle(parsed);
 }

@@ -27,6 +27,8 @@ export function getEnv() {
     googleRefreshToken: readEnv('GOOGLE_REFRESH_TOKEN'),
     bloggerBlogId: readEnv('BLOGGER_BLOG_ID'),
     webhookUrl: readEnv('WEBHOOK_URL'),
+    cronSecret: readEnv('CRON_SECRET'),
+    autoblogEnabled: readEnv('AUTOBLOG_ENABLED') || 'true',
   };
 }
 
