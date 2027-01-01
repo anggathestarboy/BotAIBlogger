@@ -155,17 +155,19 @@ async function settled(promises, label) {
 const GENERAL_FEEDS = [
   ['https://www.theverge.com/rss/index.xml', 'The Verge'],
   ['https://feeds.arstechnica.com/arstechnica/index', 'Ars Technica'],
-  ['https://www.detik.com/rss', 'Detik'],
-  ['https://www.kompas.com/rss', 'Kompas'],
+  ['https://dev.to/feed', 'DEV Community'],
 ];
 
 export async function collectTrendingItems() {
   const tasks = [
-    googleNewsRss('teknologi OR AI OR sains OR budaya OR sejarah OR masyarakat when:1d', 'Google News RSS (Trending ID)'),
-    googleNewsRss('terbaru OR populer OR fenomena when:1d', 'Google News RSS (Umum)'),
+    googleNewsRss('tips programming OR software development update when:7d', 'Google News RSS (Programming)'),
+    googleNewsRss('AI tips OR artificial intelligence tutorial when:7d', 'Google News RSS (AI)'),
+    googleNewsRss('produktivitas digital OR manajemen waktu kerja when:7d', 'Google News RSS (Produktivitas Digital)'),
     hackerNews(),
-    reddit('technology'),
-    reddit('science'),
+    reddit('programming'),
+    reddit('webdev'),
+    reddit('ArtificialInteligence'),
+    reddit('productivity'),
     ...GENERAL_FEEDS.map(([url, name]) => rssFeed(url, name)),
   ];
 

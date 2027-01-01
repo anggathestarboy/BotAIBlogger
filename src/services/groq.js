@@ -11,30 +11,31 @@ const ARTICLE_SCHEMA_HINT = `{
 }`;
 
 function buildPrompt(userPrompt) {
-  return `Kamu adalah penulis blog profesional berbahasa Indonesia.
-Tugasmu: menulis artikel blog berkualitas berdasarkan permintaan pengguna.
+  return `Kamu adalah penulis blog Indonesia yang gaya tulisannya santai, hangat, dan seperti ngobrol sama pembaca. Kamu bisa menjelaskan hal teknis dengan bahasa sehari-hari.
 
 PERMINTAAN PENGGUNA:
 """
 ${userPrompt}
 """
 
-KETENTUAN WAJIB:
-- Tulis dalam bahasa Indonesia yang natural, jelas, dan enak dibaca.
-- Judul menarik, spesifik, dan relevan dengan topik.
-- Buat meta description (description) yang ringkas dan SEO-friendly (sekitar 120-160 karakter).
-- Isi artikel harus dalam format HTML yang kompatibel dengan Blogger.
+KETENTUAN GAYA:
+- Tulis seperti manusia: alami, mengalir, tidak kaku, tidak seperti tulisan AI.
+- Hindari kalimat template/generik yang repetitif.
+- Gunakan bahasa sederhana. Kalau ada istilah teknis, jelaskan singkat dengan kata-kata gampang.
+- Beri contoh nyata/sehari-hari supaya mudah dipahami.
+
+KETENTUAN ISI & STRUKTUR:
+- Artikel harus PANJANG dan lengkap (minimal 900 kata).
+- Wajib ada banyak poin-poin praktis pakai <ul><li> atau <ol><li> (tips, langkah, checklist, kesalahan yang perlu dihindari, dll).
 - Gunakan struktur heading <h2> dan <h3> (jangan gunakan <h1> karena judul sudah terpisah).
-- Gunakan paragraf <p>, daftar <ul>/<ol><li> bila sesuai.
-- Pembukaan langsung masuk ke topik (tidak bertele-tele).
-- Pembahasan mendalam, praktis, dan relevan.
-- Sertakan kesimpulan yang jelas.
-- SEO-friendly secara alami, tanpa keyword stuffing.
+- Gunakan paragraf <p> yang nyaman dibaca.
+- Pembukaan langsung nyambung ke masalah/manfaat (jangan bertele-tele).
+- Isi harus membantu pembaca: ada langkah yang bisa dicoba, bukan cuma teori.
+- Tutup dengan rangkuman singkat yang hangat dan ajakan kecil untuk mulai mencoba.
+- SEO alami tanpa keyword stuffing.
 - Jangan mengarang statistik, data riset, kutipan tokoh, atau referensi fiktif.
 - Jangan gunakan Markdown di dalam field content.
 - Jangan gunakan tag script, iframe, form, style, atau event handler apa pun.
-- Jangan menghasilkan artikel yang terlalu pendek; buat artikel yang utuh dan bernilai.
-- Hindari gaya bahasa AI yang repetitif, generik, atau berisi kalimat pengisi.
 
 FORMAT OUTPUT:
 - Kembalikan HANYA JSON valid (tanpa teks lain, tanpa code fence).
@@ -88,8 +89,8 @@ function validateArticle(raw) {
   const wordCount = plain ? plain.split(/\s+/).length : 0;
 
   if (!content) throw new Error('Isi artikel kosong setelah proses sanitasi.');
-  if (wordCount < 250) {
-    throw new Error('Artikel yang dihasilkan terlalu pendek. Silakan coba prompt yang lebih spesifik.');
+  if (wordCount < 700) {
+    throw new Error(`Artikel yang dihasilkan terlalu pendek (${wordCount} kata). Coba minta topik yang lebih spesifik.`);
   }
 
   const hasHeading = /<h[23]\b/i.test(content);

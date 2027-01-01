@@ -88,18 +88,24 @@ async function pickTopics(candidates, historyTitles, env) {
     snippet: it.snippet,
     url: it.url,
   }));
-  const prompt = `Kamu adalah editor blog Indonesia yang mencari topik artikel menarik untuk pembaca umum.
+  const prompt = `Kamu adalah editor blog Indonesia yang fokus pada konten digital yang bermanfaat.
 
-BERIKAN ITEM TRENDING DARI BERBAGAI SUMBER PUBLIK (JSON):
+BERIKAN ITEM DARI BERBAGAI SUMBER PUBLIK (JSON):
 ${JSON.stringify(items)}
 
 RIWAYAT JUDUL YANG SUDAH DIBAHAS (HINDARI):
 ${JSON.stringify(historyTitles.slice(-30))}
 
 Tugas:
-- Pilih hingga 3 topik paling menarik, relevan, dan punya potensi pembahasan mendalam (boleh lintas kategori: teknologi, AI, sosial, sejarah, misteri, sains, budaya, kehidupan sehari-hari, dll).
+- Pilih hingga 3 topik yang PALING relevan dengan fokus berikut:
+  1) Tips & trik pemrograman / software development
+  2) Update dunia pemrograman (tools, framework, bahasa, praktik baru)
+  3) Tips & trik AI untuk kerja/belajar/produktivitas
+  4) Cara berkembang jadi lebih baik di era digital (manajemen waktu, fokus, kebiasaan kerja, belajar skill digital)
+- Topik harus praktis, jelas, dan bisa jadi artikel panduan yang enak dibaca.
+- TOLAK topik gosip, selebritas, politik, kriminal, hiburan sensasional, atau berita yang tidak berhubungan dengan fokus di atas.
 - Jangan pilih topik yang sudah mirip dengan riwayat judul.
-- Jangan memaksakan topik trending jika informasinya dangkal.
+- Jangan memaksakan topik jika informasinya dangkal.
 - Setiap topik harus punya setidaknya 2 URL dari daftar di atas yang benar-benar relevan.
 
 Kembalikan HANYA JSON valid:
@@ -180,7 +186,7 @@ Kembalikan HANYA JSON valid:
 }
 
 async function writeAutonomousArticle({ topic, angle, keyFacts, sources }, env) {
-  const prompt = `Kamu adalah penulis editorial blog Indonesia dengan gaya yang hidup, tajam, dan mudah dipahami.
+  const prompt = `Kamu adalah penulis blog Indonesia yang gaya tulisannya santai, hangat, dan seperti ngobrol sama pembaca. Kamu paham IT, tapi bisa menjelaskan dengan bahasa sehari-hari.
 
 TOPIK: ${topic}
 SUDUT PANDANG: ${angle}
@@ -191,16 +197,22 @@ ${keyFacts.map((f, i) => `${i + 1}. ${f}`).join('\n')}
 URL SUMBER YANG BOLEH DICANTUMKAN (WAJIB SALIN PERSIS, JANGAN MENGARANG URL LAIN):
 ${sources.map((u) => `- ${u}`).join('\n')}
 
-KETENTUAN:
-- Bahasa Indonesia natural, gaya editorial, bukan rangkuman kaku dan bukan gaya AI generik.
-- Berikan analisis dan sudut pandang yang bernilai, bukan sekadar parafrasa sumber.
-- Judul menarik tapi tidak clickbait menyesatkan.
-- Struktur HTML dengan <h2> dan <h3>, paragraf <p>, daftar bila perlu.
-- Pembukaan langsung ke inti, kesimpulan yang jelas.
+KETENTUAN GAYA:
+- Tulis seperti manusia: alami, mengalir, tidak kaku, tidak seperti tulisan AI.
+- Hindari kalimat template/generik ("Di era digital saat ini...", "Kesimpulannya adalah..." berulang-ulang), jangan repetitif.
+- Gunakan bahasa sederhana. Kalau ada istilah teknis, jelaskan singkat dengan kata-kata gampang.
+- Beri contoh nyata/sehari-hari supaya mudah dipahami.
+
+KETENTUAN ISI & STRUKTUR:
+- Artikel harus PANJANG dan lengkap (minimal 900 kata).
+- Wajib ada banyak poin-poin praktis pakai <ul><li> atau <ol><li> (tips, langkah, checklist, kesalahan yang perlu dihindari, dll).
+- Gunakan struktur <h2> dan <h3> yang jelas.
+- Pembukaan langsung nyambung ke masalah/manfaat (jangan bertele-tele).
+- Isi harus membantu pembaca: ada langkah yang bisa dicoba, bukan cuma teori.
+- Tutup dengan rangkuman singkat yang hangat dan ajakan kecil untuk mulai mencoba.
 - SEO alami tanpa keyword stuffing.
 - JANGAN mengarang statistik, kutipan, data, atau referensi baru.
 - JANGAN memakai Markdown, tag script, iframe, form, atau event handler.
-- Panjang disesuaikan kompleksitas topik (minimal ~500 kata).
 
 Kembalikan HANYA JSON valid:
 {
@@ -230,7 +242,7 @@ function validateAutonomousArticle(raw, { allowedUrls, historyTitles }) {
 
   if (!title) throw new Error('AI tidak menghasilkan judul.');
   if (!/<h[23]\b/i.test(content)) throw new Error('Artikel tidak memiliki struktur heading H2/H3.');
-  if (wordCount < 400) throw new Error(`Artikel terlalu pendek (${wordCount} kata).`);
+  if (wordCount < 700) throw new Error(`Artikel terlalu pendek (${wordCount} kata).`);
   if (isDuplicateTopic(title, historyTitles)) throw new Error('Topik/judul terlalu mirip dengan artikel sebelumnya.');
 
   const { picked, ok } = validSourceUrls(raw?.sources, allowedUrls);
