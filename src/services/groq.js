@@ -115,7 +115,7 @@ async function callGroq({ apiKey, model, prompt, system, maxTokens }) {
     body: JSON.stringify({
       model,
       temperature: 0.7,
-      max_tokens: maxTokens || 8192,
+      max_tokens: maxTokens || 4096,
       messages: [
         {
           role: 'system',
@@ -142,7 +142,7 @@ async function callGroq({ apiKey, model, prompt, system, maxTokens }) {
   return typeof text === 'string' ? text : '';
 }
 
-export async function generateJson(prompt, { env = getEnv(), system, maxTokens = 8192, stage = 'AI' } = {}) {
+export async function generateJson(prompt, { env = getEnv(), system, maxTokens = 4096, stage = 'AI' } = {}) {
   const model = env.groqModel || 'openai/gpt-oss-120b';
   let text;
   try {

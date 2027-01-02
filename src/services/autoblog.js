@@ -80,13 +80,18 @@ async function publishedToday(wibDate, env) {
   return { posts, today };
 }
 
+function clip(text, max) {
+  const s = String(text || '').replace(/\s+/g, ' ').trim();
+  return s.length > max ? `${s.slice(0, max - 1)}…` : s;
+}
+
 async function pickTopics(candidates, historyTitles, env) {
-  const items = candidates.items.slice(0, 35).map((it, i) => ({
+  // Batasi ukuran prompt: Groq on_demand punya limit 8000 TPM yang menghitung input + max_tokens
+  const items = candidates.items.slice(0, 12).map((it, i) => ({
     id: i + 1,
-    title: it.title,
-    source: it.source,
-    snippet: it.snippet,
-    url: it.url,
+    title: clip(it.title, 100),
+    source: clip(it.source, 40),
+    snippet: clip(it.snippet, 80),
   }));
   const prompt = `Kamu adalah editor blog Indonesia yang fokus pada konten digital yang bermanfaat.
 
@@ -94,7 +99,7 @@ BERIKAN ITEM DARI BERBAGAI SUMBER PUBLIK (JSON):
 ${JSON.stringify(items)}
 
 RIWAYAT JUDUL YANG SUDAH DIBAHAS (HINDARI):
-${JSON.stringify(historyTitles.slice(-30))}
+${JSON.stringify(historyTitles.slice(-12).map((t) => clip(t, 80)))}
 
 Tugas:
 - Pilih hingga 3 topik yang PALING relevan dengan fokus berikut:
@@ -106,7 +111,7 @@ Tugas:
 - TOLAK topik gosip, selebritas, politik, kriminal, hiburan sensasional, atau berita yang tidak berhubungan dengan fokus di atas.
 - Jangan pilih topik yang sudah mirip dengan riwayat judul.
 - Jangan memaksakan topik jika informasinya dangkal.
-- Setiap topik harus punya setidaknya 2 URL dari daftar di atas yang benar-benar relevan.
+- Setiap topik wajib mencantumkan setidaknya 2 "sourceIds" dari daftar di atas yang relevan (ID mengacu ke URL asli).
 
 Kembalikan HANYA JSON valid:
 {
@@ -123,7 +128,7 @@ Kembalikan HANYA JSON valid:
   const data = await generateJson(prompt, {
     env,
     system: 'Kamu adalah editor konten. Jawab hanya JSON valid, tanpa teks tambahan.',
-    maxTokens: 2048,
+    maxTokens: 1024,
     stage: 'memilih topik',
   });
   if (!Array.isArray(data?.topics)) return [];
@@ -139,12 +144,12 @@ Kembalikan HANYA JSON valid:
 }
 
 async function factCheck(topic, angle, sourceItems, env) {
-  const items = sourceItems.map((s, i) => ({
+  const items = sourceItems.slice(0, 12).map((s, i) => ({
     id: i + 1,
-    title: s.title,
+    title: clip(s.title, 100),
     url: s.url,
-    source: s.source,
-    snippet: s.snippet,
+    source: clip(s.source, 40),
+    snippet: clip(s.snippet, 120),
   }));
   const prompt = `Kamu adalah peneliti dan fact-checker blog Indonesia.
 
@@ -171,7 +176,7 @@ Kembalikan HANYA JSON valid:
   const data = await generateJson(prompt, {
     env,
     system: 'Kamu adalah fact-checker ketat. Jawab hanya JSON valid, tanpa teks tambahan.',
-    maxTokens: 3072,
+    maxTokens: 1536,
     stage: 'riset dan fact-check',
   });
 
@@ -226,6 +231,7 @@ Kembalikan HANYA JSON valid:
   return generateJson(prompt, {
     env,
     system: 'Kamu adalah penulis blog profesional. Jawab hanya JSON valid sesuai instruksi pengguna.',
+    maxTokens: 4096,
     stage: 'menulis artikel otomatis',
   });
 }
